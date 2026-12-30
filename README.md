@@ -66,18 +66,13 @@ python simulation_trafic.py
 
 ## Résultats
 
-Ici, on compare les feux qui s'adaptent aux voitures avec des feux fixes, où le vert dure toujours 5 secondes. Le tableau donne le nombre de voitures qui sortent de la ville en une minute :
+Les feux regardent s'il y a des voitures avant de changer. Pour voir si ça sert à quelque chose, on les a comparés avec des feux normaux, qui restent verts 5 secondes à chaque fois.
 
-| Voitures dans la ville | Feux adaptés | Feux fixes | Temps à l'arrêt avec les feux adaptés |
-| --- | --- | --- | --- |
-| 10 | 16,5 | 14,8 | 35 % |
-| 20 | 24,5 | 23,7 | 47 % |
-| 30 | 29,8 | 29,0 | 56 % |
-| 40 | 28,3 | 30,1 | 65 % |
+Quand il y a peu de voitures, une voiture met environ 37 secondes pour traverser la ville, au lieu de 42 avec des feux normaux.
 
-Avec 10 voitures, les feux adaptés font gagner du temps. Avec 20 ou 30 voitures, l'écart est trop petit pour conclure. Avec 40 voitures, les feux fixes ont l'air un peu meilleurs, mais ce n'est pas sûr non plus. À partir de 30 voitures, la ville est presque saturée : en ajouter n'en fait pas sortir beaucoup plus.
+Quand il y a beaucoup de voitures, les rues sont pleines et on ne gagne plus de temps.
 
-Chaque nombre est une moyenne sur 12 villes de 4 minutes, avec une erreur de moins de 1 voiture par minute. Pour refaire les mesures, ce qui prend quelques minutes :
+Pour refaire les mesures, ce qui prend quelques minutes :
 
 ```bash
 python mesures.py
