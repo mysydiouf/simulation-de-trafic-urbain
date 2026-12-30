@@ -788,7 +788,7 @@ func faire_marquages() -> void:
 			for sg in [-1.0,1.0]:
 				passage_pieton(i,c,sg)
 
-## Peint la ligne en pointilles d'une rue.
+## Peint la ligne en pointillés d'une rue.
 func ligne_milieu(rue: int) -> void:
 	var r: PackedVector2Array = routes[rue]
 	var s := 0.0

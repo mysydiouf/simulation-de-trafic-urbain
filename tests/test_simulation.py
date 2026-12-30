@@ -16,7 +16,13 @@ import unittest
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-import simulation_trafic as simu  # noqa: E402
+from trafic.chemin import trouver_chemin, ville_accessible  # noqa: E402
+from trafic.feux import couleur_feu  # noqa: E402
+from trafic.geometrie import position_ecran  # noqa: E402
+from trafic.pietons import position_pieton  # noqa: E402
+from trafic.souris import fermer_rue, gerer_clic  # noqa: E402
+from trafic.ville import creer_ville, mettre_a_jour  # noqa: E402
+from trafic.voitures import position_voiture  # noqa: E402
 
 ## @brief Temps entre deux images.
 DT = 1 / 60
@@ -79,14 +85,14 @@ class TestCirculation(unittest.TestCase):
     def observer(self, graine, fermer=False):
         """Compte les collisions, les feux grillés et les piétons touchés."""
         random.seed(graine)
-        ville = simu.creer_ville()
+        ville = creer_ville()
         voies = ville["voies"]
         bilan = {"collisions": 0, "feux grillés": 0, "piétons touchés": 0, "sorties": 0}
         for n in range(int(DUREE / DT)):
             if fermer and n % 1200 == 600:
-                simu.fermer_rue(random.choice(ville["troncons"]), ville)
+                fermer_rue(random.choice(ville["troncons"]), ville)
             avant = [(v, v["voie"]) for v in ville["voitures"]]
-            simu.mettre_a_jour(ville, DT)
+            mettre_a_jour(ville, DT)
 
             restantes = {id(v) for v in ville["voitures"]}
             for v, voie in avant:
@@ -94,13 +100,13 @@ class TestCirculation(unittest.TestCase):
                 if v["voie"] != voie and voies[v["voie"]]["genre"] == "virage":
                     rue = ville["troncons"][voies[voie]["troncon"]]["rue"]
                     feu = ville["feux"][voies[v["voie"]]["noeud"]]
-                    bilan["feux grillés"] += simu.couleur_feu(feu, rue) == "rouge"
+                    bilan["feux grillés"] += couleur_feu(feu, rue) == "rouge"
 
             if n % 6 == 0:
-                positions = [simu.position_voiture(v, voies) for v in ville["voitures"]]
+                positions = [position_voiture(v, voies) for v in ville["voitures"]]
                 bilan["collisions"] += sum(se_touchent(a, b) for a, b in itertools.combinations(positions, 2))
                 for p in ville["pietons"]:
-                    pieton = simu.position_pieton(p)
+                    pieton = position_pieton(p)
                     bilan["piétons touchés"] += any(est_touche(pieton, v) for v in positions)
         return bilan
 
@@ -139,7 +145,7 @@ class TestChemins(unittest.TestCase):
     def setUp(self):
         """Crée la ville."""
         random.seed(1)
-        self.ville = simu.creer_ville()
+        self.ville = creer_ville()
 
     ##
     # @brief Vérifie que chaque chemin suit des voies qui se touchent, jusqu'à la bonne sortie.
@@ -149,7 +155,7 @@ class TestChemins(unittest.TestCase):
         for entree, sortie in itertools.product(self.ville["entrees"], self.ville["sorties"]):
             if voies[entree]["troncon"] == voies[sortie]["troncon"]:
                 continue
-            chemin = simu.trouver_chemin(self.ville, entree, sortie)
+            chemin = trouver_chemin(self.ville, entree, sortie)
             self.assertEqual(chemin[-1], sortie)
             for a, b in zip([entree] + chemin, chemin):
                 self.assertIn(b, voies[a]["suivantes"])
@@ -159,7 +165,7 @@ class TestChemins(unittest.TestCase):
     def test_rue_fermee_evitee(self):
         """Ferme chaque rue l'une après l'autre."""
         for troncon in self.ville["troncons"]:
-            if simu.fermer_rue(troncon, self.ville):
+            if fermer_rue(troncon, self.ville):
                 for v in self.ville["voitures"]:
                     reserve = v["engage"]["sortie"] if v["engage"] else None
                     self.assertFalse(any(n in troncon["voies"] and n != reserve for n in v["chemin"]))
@@ -170,11 +176,11 @@ class TestChemins(unittest.TestCase):
     def test_clic_voiture(self):
         """Clique sur chaque voiture."""
         for v in self.ville["voitures"]:
-            x, y = simu.position_voiture(v, self.ville["voies"])[:2]
-            position = simu.position_ecran(x, y, 0.7, self.ville)
-            simu.gerer_clic(position, 1, self.ville)
+            x, y = position_voiture(v, self.ville["voies"])[:2]
+            position = position_ecran(x, y, 0.7, self.ville)
+            gerer_clic(position, 1, self.ville)
             self.assertIs(self.ville["choisie"], v)
-            simu.gerer_clic(position, 1, self.ville)
+            gerer_clic(position, 1, self.ville)
             self.assertIsNone(self.ville["choisie"])
         self.assertFalse(any(troncon["ferme"] for troncon in self.ville["troncons"]))
 
@@ -182,9 +188,11 @@ class TestChemins(unittest.TestCase):
     # @brief Vérifie qu'on ne peut pas enfermer les voitures dans la ville.
     def test_fermeture_refusee(self):
         """Ferme toutes les rues possibles et cherche une sortie."""
-        fermees = [simu.fermer_rue(troncon, self.ville) for troncon in self.ville["troncons"]]
+        fermees = [fermer_rue(troncon, self.ville) for troncon in self.ville["troncons"]]
         self.assertIn(False, fermees)
-        self.assertTrue(simu.ville_accessible(self.ville))
+        self.assertIs(self.ville["refusee"], self.ville["troncons"][len(fermees) - 1 - fermees[::-1].index(False)])
+        self.assertGreater(self.ville["temps_refus"], 0)
+        self.assertTrue(ville_accessible(self.ville))
 
 
 if __name__ == "__main__":
